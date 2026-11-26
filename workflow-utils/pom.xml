@@ -13,6 +13,9 @@
 
 	<name>Miscellaneous workflow utilities</name>
 	<description>Miscellaneous Workflow Utilities</description>
+	<!-- The stm-cli command (formerly org.chenile.workflow.cli.CLI, run from this module's jar-with-dependencies)
+	     now lives in its own repository, ajapros/stm-cli, with its own releases. CLIHelper and CLIParams stay
+	     here: stm-cli, workflow-info, stm-generate-puml and JGen use them. -->
 	<build>
 		<resources>
 			<resource>
@@ -20,30 +23,6 @@
 				<filtering>true</filtering>
 			</resource>
 		</resources>
-		<plugins>
-			<plugin>
-				<artifactId>maven-assembly-plugin</artifactId>
-				<configuration>
-					<archive>
-						<manifest>
-							<mainClass>org.chenile.workflow.cli.CLI</mainClass>
-						</manifest>
-					</archive>
-					<descriptorRefs>
-						<descriptorRef>jar-with-dependencies</descriptorRef>
-					</descriptorRefs>
-				</configuration>
-				<executions>
-					<execution>
-						<id>make-assembly</id> <!-- this is used for inheritance merges -->
-						<phase>package</phase> <!--  bind to the packaging phase -->
-						<goals>
-							<goal>single</goal>
-						</goals>
-					</execution>
-				</executions>
-			</plugin>
-		</plugins>
 	</build>
 
 	<dependencies>
