@@ -97,6 +97,21 @@ public class QueryPolymorphTest {
     }
 
     @Test
+    public void aTenantOverrideDoesNotAddASecondVariant() throws Exception {
+        QueryDefinitions overrides = new QueryDefinitions(new ClassPathResource[]{
+                new ClassPathResource("org/chenile/samples/query/service/mapper/tenant-query-overrides.json")
+        });
+
+        Map<String, List<String>> authoritiesByName = new QueryPolymorph(overrides)
+                .getVariants(null, operationDefinition()).stream()
+                .collect(Collectors.toMap(ChenilePolymorphVariant::name, ChenilePolymorphVariant::authorities));
+
+        Assertions.assertEquals(Map.of(
+                "querySearch_tenant_overridden", List.of("BASE_QUERY_READ"),
+                "querySearch_tenant_only", List.of("TENANT2_QUERY_READ")), authoritiesByName);
+    }
+
+    @Test
     public void anUnknownQueryResolvesToNoVariant() throws Exception {
         ChenileExchange exchange = new ChenileExchange();
         exchange.setHeader("queryName", "unknown-query");

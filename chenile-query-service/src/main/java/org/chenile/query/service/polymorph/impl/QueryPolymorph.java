@@ -16,6 +16,7 @@ import org.chenile.query.service.impl.QueryDefinitions;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -24,9 +25,10 @@ import java.util.stream.Collectors;
  * Polymorph provider for Chenile Query entry points.
  * Exposes one contract variant per discovered query definition, with the query's search request schema and the
  * ACLs (<code>acls</code>) the query needs as the variant's authorities.
- * <p>Query definitions can differ per tenant, so the variants computed at startup describe the discovered
- * definitions, and {@link #resolveVariant} resolves each request against the definition of the current tenant;
- * the security interceptor then enforces that definition's ACLs.</p>
+ * <p>Query definitions can differ per tenant. The contract has one variant per query name, described by the base
+ * definition (or, for a query that only tenants define, the first tenant definition found), and
+ * {@link #resolveVariant} resolves each request against the definition of the current tenant; the security
+ * interceptor then enforces that definition's ACLs.</p>
  */
 public class QueryPolymorph implements ChenilePolymorphProvider {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -47,8 +49,11 @@ public class QueryPolymorph implements ChenilePolymorphProvider {
                                                      OperationDefinition operationDefinition) {
         String queryNameParam = parameterName(operationDefinition, 0, "queryName");
         String searchRequestParam = parameterName(operationDefinition, 1, "searchRequest");
+        // Base definitions come first, so a tenant override does not add a second variant for the same query.
+        Map<String, QueryMetadata> byName = new LinkedHashMap<>();
+        queryDefinitions.getAllDiscoveredQueryDefinitions().forEach(qm -> byName.putIfAbsent(qm.getName(), qm));
         List<ChenilePolymorphVariant> variants = new ArrayList<>();
-        for (QueryMetadata queryMetadata : queryDefinitions.getAllDiscoveredQueryDefinitions()) {
+        for (QueryMetadata queryMetadata : byName.values()) {
             variants.add(new ChenilePolymorphVariant(
                     variantName(operationDefinition, sanitizeVariantSuffix(queryMetadata.getName())),
                     description(queryMetadata),
