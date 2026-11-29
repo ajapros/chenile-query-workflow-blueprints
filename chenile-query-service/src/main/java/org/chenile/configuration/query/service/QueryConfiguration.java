@@ -6,16 +6,13 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Arrays;
 import java.util.stream.Collectors;
-import java.util.function.Function;
 
 import javax.sql.DataSource;
 
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.chenile.query.service.catalog.JdbcQueryCatalog;
 import org.chenile.query.service.catalog.QueryCatalogSnapshot;
-import org.chenile.core.context.ChenileExchange;
 import org.chenile.core.context.ContextContainer;
-import org.chenile.query.model.QueryMetadata;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -255,17 +252,5 @@ public class QueryConfiguration {
     @Bean
     QueryUserFilterInterceptor queryUserFilterInterceptor() {
 		return new QueryUserFilterInterceptor();
-	}
-
-	@Bean
-	Function<ChenileExchange,String[]> queryAuthorities(@Autowired QueryDefinitions queryDefinitions,
-			@Autowired QueryTenantResolver queryTenantResolver){
-		return (exchange) -> {
-			String queryName = exchange.getHeader("queryName",String.class);
-			if (queryName == null) return null;
-			QueryMetadata data = queryDefinitions.retrieve(queryName, queryTenantResolver.resolveTenant());
-			if (data == null) return null;
-			return data.getAcls();
-		};
 	}
 }

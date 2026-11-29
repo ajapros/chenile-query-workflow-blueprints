@@ -13,6 +13,8 @@
 	<packaging>jar</packaging>
 
 	<name>MCP support for Workflow Service</name>
+	<description>Brings chenile-mcp to a workflow service. Workflow MCP tools come from StmBodyTypeSelector, which lists one
+		variant per event; this module only adds the dependencies.</description>
 	<dependencies>
 		<dependency>
 			<groupId>org.chenile</groupId>

@@ -25,7 +25,7 @@ class QueryMCPControllerTest {
 
         assertNotNull(chenileMCP);
         assertNotNull(chenileOperation);
-        assertEquals("querySearch", chenileOperation.contractName());
+        assertEquals("mcpQuerySearch", chenileOperation.contractName());
         assertNotNull(chenilePolymorph);
         assertEquals("queryPolymorph", chenilePolymorph.value());
     }

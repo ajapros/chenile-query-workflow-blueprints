@@ -30,7 +30,7 @@ public class QueryMCPController extends ControllerSupport {
 
     @PostMapping("/mcp/q/{queryName}")
     @ChenileMCP
-    @ChenileOperation(contractName = "querySearch", description = "Execute a named Chenile query")
+    @ChenileOperation(contractName = "mcpQuerySearch", description = "Execute a named Chenile query")
     @ChenilePolymorph("queryPolymorph")
     public ResponseEntity<GenericResponse<SearchResponse>> search(
             HttpServletRequest request,

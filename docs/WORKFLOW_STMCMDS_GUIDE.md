@@ -188,25 +188,24 @@ This class helps STM retrieve a persisted state entity from `EntityStore` when t
 
 It is a small persistence helper used before transition processing.
 
-### `StmAuthoritiesBuilder`
+### `StmBodyTypeSelector` as the polymorph provider
 
-This builds a function that maps the incoming workflow event to required authorities.
+`processById` is polymorphic: each event takes its own payload type and may need its own authorities.
+`StmBodyTypeSelector` both types each request and implements `ChenilePolymorphProvider`, listing one variant per event
+whose payload type is known:
 
-It reads ACL data from STM event metadata.
-If explicit ACL metadata is absent and default ACLs are enabled, it derives a fallback authority name from service reference and event ID.
+- name `<contractName>_<eventId>`, description from the transition's `meta-description`;
+- selected by the `eventID` parameter;
+- payload type from the event's transition action (or `meta-bodyType`);
+- authorities from the event's `meta-acls` (comma separated) on `<event-information>`; with
+  `setDefaultAclRequired(true)`, an event without them needs `<service bean name>_<eventId>` (lower case).
 
-This is how workflow event authorization can be driven directly from workflow definitions.
+chenile-core picks it up automatically (no `@ChenilePolymorph` needed), so workflow MCP tools, OpenAPI event paths
+(`PATCH /{svc}/{id}/<event>`) and per-event authorization all come from the states definition. With
+`@SecurityConfig` on `processById`, the security interceptor enforces the event's ACLs.
 
-### `ProcessIdPolymorph`
-
-This class exposes the polymorphic nature of `processById`.
-
-Different events can require different payload types.
-`ProcessIdPolymorph` uses `StmBodyTypeSelector` to enumerate those variants and publish them as polymorphic operation variants for Chenile MCP metadata.
-
-That is mainly useful for tools, introspection, and generated contracts.
-It lives in the optional `workflow-mcp` module so the base `workflow-service` runtime does not force a `chenile-mcp` dependency.
-Applications that need MCP metadata for workflow services should add `workflow-mcp` along with `workflow-service`.
+This replaces `StmAuthoritiesBuilder` and `ProcessIdPolymorph` (removed in 2.1.37). `workflow-mcp` now only brings the
+`chenile-mcp` dependency to a workflow service.
 
 ## Concrete naming examples
 

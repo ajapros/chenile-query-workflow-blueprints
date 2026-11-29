@@ -33,7 +33,7 @@ It is a multi-module Maven repository. The top-level parent POM aggregates reusa
 
 - `workflow-mcp`
   Optional MCP bridge for workflow services.
-  It depends on `workflow-service` and `chenile-mcp` and provides MCP polymorph metadata helpers such as `ProcessIdPolymorph`.
+  It depends on `workflow-service` and `chenile-mcp` and contains no code: workflow MCP tools come from `StmBodyTypeSelector`, which lists one polymorph variant per event.
   Applications that do not expose workflow MCP metadata should depend only on `workflow-service`.
 
 - `workflow-info`

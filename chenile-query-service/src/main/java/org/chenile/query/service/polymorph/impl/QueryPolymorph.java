@@ -1,8 +1,10 @@
 package org.chenile.query.service.polymorph.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+import org.chenile.configuration.query.service.QueryTenantResolver;
+import org.chenile.core.context.ChenileExchange;
 import org.chenile.core.model.ChenileServiceDefinition;
 import org.chenile.core.model.OperationDefinition;
 import org.chenile.core.model.ParamDefinition;
@@ -20,14 +22,24 @@ import java.util.stream.Collectors;
 
 /**
  * Polymorph provider for Chenile Query entry points.
- * Exposes one contract variant per discovered query definition.
+ * Exposes one contract variant per discovered query definition, with the query's search request schema and the
+ * ACLs (<code>acls</code>) the query needs as the variant's authorities.
+ * <p>Query definitions can differ per tenant, so the variants computed at startup describe the discovered
+ * definitions, and {@link #resolveVariant} resolves each request against the definition of the current tenant;
+ * the security interceptor then enforces that definition's ACLs.</p>
  */
 public class QueryPolymorph implements ChenilePolymorphProvider {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
     private final QueryDefinitions queryDefinitions;
+    private final QueryTenantResolver queryTenantResolver;
 
     public QueryPolymorph(QueryDefinitions queryDefinitions) {
+        this(queryDefinitions, null);
+    }
+
+    public QueryPolymorph(QueryDefinitions queryDefinitions, QueryTenantResolver queryTenantResolver) {
         this.queryDefinitions = queryDefinitions;
+        this.queryTenantResolver = queryTenantResolver;
     }
 
     @Override
@@ -43,10 +55,36 @@ public class QueryPolymorph implements ChenilePolymorphProvider {
                     Map.of(),
                     Map.of(searchRequestParam, buildSearchRequestSchema(queryMetadata)),
                     Map.of(searchRequestParam, "Search request for query " + queryMetadata.getName()),
-                    Map.of(queryNameParam, queryMetadata.getName())
+                    Map.of(queryNameParam, queryMetadata.getName()),
+                    null,
+                    authorities(queryMetadata)
             ));
         }
         return variants;
+    }
+
+    /**
+     * The variant of one request, from the current tenant's definition of the query, so that tenant-specific ACLs
+     * apply. Only the name, description, selecting value and authorities are filled in; the schema is a contract
+     * concern. Returns null (no variant) for an unknown query or when no tenant resolver is configured.
+     */
+    @Override
+    public ChenilePolymorphVariant resolveVariant(ChenileExchange exchange, OperationDefinition operationDefinition) {
+        if (queryTenantResolver == null) return null;
+        String queryNameParam = parameterName(operationDefinition, 0, "queryName");
+        String queryName = exchange.getHeader(queryNameParam, String.class);
+        if (queryName == null) return null;
+        QueryMetadata queryMetadata = queryDefinitions.retrieve(queryName, queryTenantResolver.resolveTenant());
+        if (queryMetadata == null) return null;
+        return new ChenilePolymorphVariant(
+                variantName(operationDefinition, sanitizeVariantSuffix(queryMetadata.getName())),
+                description(queryMetadata), Map.of(), Map.of(), Map.of(),
+                Map.of(queryNameParam, queryName), null, authorities(queryMetadata));
+    }
+
+    private List<String> authorities(QueryMetadata queryMetadata) {
+        String[] acls = queryMetadata.getAcls();
+        return acls == null ? List.of() : List.of(acls);
     }
 
     private String description(QueryMetadata queryMetadata){

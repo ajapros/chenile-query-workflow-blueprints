@@ -30,10 +30,9 @@ Client central-query module:
 | Query REST endpoint `/q/{queryName}` | `chenile-query-controller/src/main/java/org/chenile/configuration/controller/QueryController.java` | `chenile-query-service/src/main/java/org/chenile/configuration/query/service/QueryConfiguration.java` |
 | Query execution, filters, count/no-count | `query-api/src/main/java/org/chenile/query/service/AbstractSearchServiceImpl.java` | `chenile-query-service/src/main/java/org/chenile/query/service/impl/NamedQueryServiceSpringMybatisImpl.java` |
 | Query definitions JSON/XML loading | `chenile-query-service/src/main/java/org/chenile/query/service/impl/QueryDefinitions.java` | `chenile-query-service/src/test/java/org/chenile/query/service/impl/QueryDefinitionsTest.java` |
-| Query MCP support | `query-mcp/src/main/java/org/chenile/configuration/query/mcp/QueryMCPController.java` | `query-mcp/src/main/java/org/chenile/query/service/impl/QueryPolymorph.java` |
+| Query polymorphic contract and MCP | `chenile-query-service/src/main/java/org/chenile/query/service/polymorph/impl/QueryPolymorph.java` | `query-mcp/src/main/java/org/chenile/configuration/query/mcp/QueryMCPController.java` |
 | Workflow runtime behavior | `workflow-service/src/main/java/org/chenile/workflow/service/impl/StateEntityServiceImpl.java` | `workflow-service/src/main/java/org/chenile/workflow/service/stmcmds` |
-| Workflow OpenAPI event endpoints | `workflow-service/src/main/java/org/chenile/workflow/service/config/ChenileOpenApiConfiguration.java` | `workflow-service/src/test/java/org/chenile/workflow/service/config/ChenileOpenApiConfigurationTest.java` |
-| Workflow MCP support | `workflow-mcp/src/main/java/org/chenile/workflow/service/stmcmds/ProcessIdPolymorph.java` | `workflow-mcp/src/test/java/org/chenile/workflow/service/stmcmds/ProcessIdPolymorphTest.java` |
+| Workflow variants (MCP tools, OpenAPI event paths, event ACLs) | `workflow-service/src/main/java/org/chenile/workflow/service/stmcmds/StmBodyTypeSelector.java` | `workflow-service/src/test/java/org/chenile/workflow/service/stmcmds/StmBodyTypeSelectorVariantsTest.java` |
 | Revyre central-query client API | `central-query/central-query-service/src/main/java/com/vymo/tech/query/service/query/CentralQueryServiceImpl.java` | `central-query/central-query-service/src/main/java/com/vymo/tech/query/configuration/controller/CQSController.java` |
 | Revyre central-query request model | `central-query/central-query-api/src/main/java/com/vymo/tech/query/model/request/CentralQueryPayload.java` | `central-query/central-query-api/src/main/java/com/vymo/tech/query/model/request/builder` |
 | Revyre query SQL mappers | `central-query/central-query-service/src/main/resources/com/vymo/tech/query/service/mapper` | `central-query/central-query-service/src/test/resources` |
@@ -187,13 +186,12 @@ Important files:
 ```text
 workflow-service/src/main/java/org/chenile/workflow/service/impl/StateEntityServiceImpl.java
 workflow-service/src/main/java/org/chenile/workflow/service/stmcmds/StmBodyTypeSelector.java
-workflow-service/src/main/java/org/chenile/workflow/service/config/ChenileOpenApiConfiguration.java
 ```
 
 OpenAPI rule:
 
-`ChenileOpenApiConfiguration` resolves `ChenileConfiguration` lazily using `ObjectProvider`.
-Do not snapshot the service registry during bean construction.
+Event paths are published by chenile-http's `ChenileOpenApiCustomizer` from the variants that
+`StmBodyTypeSelector` lists; workflow-service has no OpenAPI code of its own.
 
 ### Workflow MCP
 
@@ -205,15 +203,8 @@ workflow-mcp
 
 Purpose:
 
-- Optional MCP support for workflow.
-- Keeps `workflow-service` free from `chenile-mcp`.
-
-Important files:
-
-```text
-workflow-mcp/src/main/java/org/chenile/workflow/service/stmcmds/ProcessIdPolymorph.java
-workflow-mcp/src/test/java/org/chenile/workflow/service/stmcmds/ProcessIdPolymorphTest.java
-```
+- Optional MCP support for workflow: brings the `chenile-mcp` dependency, with no code of its own.
+- Keeps `workflow-service` free from `chenile-mcp`. The tools come from `StmBodyTypeSelector`'s variants.
 
 ## Revyre Client Layer
 
@@ -394,7 +385,7 @@ rg -n "CentralQueryPayload|SearchRequest|queryForMap|CQSController" \
 ```
 
 ```bash
-rg -n "ChenileOpenApiConfiguration|StmBodyTypeSelector|bodyTypeSelector" \
+rg -n "StmBodyTypeSelector|bodyTypeSelector|ChenilePolymorphProvider" \
   workflow-service workflow-mcp
 ```
 

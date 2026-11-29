@@ -1,8 +1,13 @@
 package org.chenile.query.service.polymorph.impl;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import org.chenile.configuration.query.service.QueryDatasourcesProperties;
+import org.chenile.configuration.query.service.QueryTenantResolver;
+import org.chenile.core.context.ChenileExchange;
+import org.chenile.core.context.ContextContainer;
 import org.chenile.core.model.OperationDefinition;
+import org.chenile.core.polymorph.ChenilePolymorphVariant;
 import org.chenile.core.model.ParamDefinition;
 import org.chenile.query.model.QueryMetadata;
 import org.chenile.query.service.impl.QueryDefinitions;
@@ -14,6 +19,9 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class QueryPolymorphTest {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -43,8 +51,8 @@ public class QueryPolymorphTest {
         Assertions.assertTrue(studentFilters.has("id"));
         Assertions.assertTrue(studentFilters.has("name"));
         Assertions.assertTrue(studentFilters.has("branch"));
-        Assertions.assertEquals("array", studentFilters.path("branch").path("type").asText());
-        Assertions.assertEquals("string", studentFilters.path("name").path("type").asText());
+        Assertions.assertEquals("array", studentFilters.path("branch").path("type").asString());
+        Assertions.assertEquals("string", studentFilters.path("name").path("type").asString());
 
         JsonNode reporteeFilters = schemasByQueryName.get("AuthUser.reportees").path("properties")
                 .path("filters").path("properties");
@@ -60,6 +68,48 @@ public class QueryPolymorphTest {
                 .map(variant -> variant.name()).toList();
 
         Assertions.assertEquals(List.of("querySearch_students", "querySearch_AuthUser_reportees"), names);
+    }
+
+    @Test
+    public void eachVariantNeedsTheAclsOfItsQuery() throws Exception {
+        Map<String, List<String>> authoritiesByQuery = new QueryPolymorph(queryDefinitions())
+                .getVariants(null, operationDefinition()).stream()
+                .collect(Collectors.toMap(variant -> (String) variant.fixedParameterValues().get("queryName"),
+                        ChenilePolymorphVariant::authorities));
+        Assertions.assertEquals(List.of("QUERY_READ", "QUERY_EXPORT"), authoritiesByQuery.get("students"));
+    }
+
+    @Test
+    public void aRequestIsResolvedAgainstTheTenantsDefinition() throws Exception {
+        QueryDefinitions overrides = new QueryDefinitions(new ClassPathResource[]{
+                new ClassPathResource("org/chenile/samples/query/service/mapper/tenant-query-overrides.json")
+        });
+        ChenileExchange exchange = new ChenileExchange();
+        exchange.setHeader("queryName", "tenant-overridden");
+
+        ChenilePolymorphVariant tenant1 = new QueryPolymorph(overrides, tenantResolver("tenant1"))
+                .resolveVariant(exchange, operationDefinition());
+        ChenilePolymorphVariant tenant3 = new QueryPolymorph(overrides, tenantResolver("tenant3"))
+                .resolveVariant(exchange, operationDefinition());
+
+        Assertions.assertEquals(List.of("TENANT1_QUERY_READ"), tenant1.authorities());
+        Assertions.assertEquals(List.of("BASE_QUERY_READ"), tenant3.authorities());
+    }
+
+    @Test
+    public void anUnknownQueryResolvesToNoVariant() throws Exception {
+        ChenileExchange exchange = new ChenileExchange();
+        exchange.setHeader("queryName", "unknown-query");
+        Assertions.assertNull(new QueryPolymorph(queryDefinitions(), tenantResolver("tenant1"))
+                .resolveVariant(exchange, operationDefinition()));
+    }
+
+    private QueryTenantResolver tenantResolver(String tenant) {
+        QueryDatasourcesProperties properties = new QueryDatasourcesProperties();
+        properties.setDefaultTenantId("tenant1");
+        ContextContainer contextContainer = mock(ContextContainer.class);
+        when(contextContainer.getTenant()).thenReturn(tenant);
+        return new QueryTenantResolver(properties, contextContainer);
     }
 
     private QueryDefinitions queryDefinitions() throws IOException {
@@ -84,10 +134,6 @@ public class QueryPolymorphTest {
     }
 
     private JsonNode readSchema(String schema) {
-        try {
-            return OBJECT_MAPPER.readTree(schema);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
+        return OBJECT_MAPPER.readTree(schema);
     }
 }
