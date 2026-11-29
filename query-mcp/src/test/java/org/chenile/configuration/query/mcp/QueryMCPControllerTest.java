@@ -1,8 +1,9 @@
 package org.chenile.configuration.query.mcp;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.chenile.core.annotation.ChenileOperation;
+import org.chenile.core.polymorph.ChenilePolymorph;
 import org.chenile.mcp.model.ChenileMCP;
-import org.chenile.mcp.model.ChenilePolymorph;
 import org.chenile.query.model.SearchRequest;
 import org.junit.jupiter.api.Test;
 
@@ -19,10 +20,12 @@ class QueryMCPControllerTest {
                 HttpServletRequest.class, String.class, SearchRequest.class);
 
         ChenileMCP chenileMCP = search.getAnnotation(ChenileMCP.class);
+        ChenileOperation chenileOperation = search.getAnnotation(ChenileOperation.class);
         ChenilePolymorph chenilePolymorph = search.getAnnotation(ChenilePolymorph.class);
 
         assertNotNull(chenileMCP);
-        assertEquals("querySearch", chenileMCP.name());
+        assertNotNull(chenileOperation);
+        assertEquals("querySearch", chenileOperation.contractName());
         assertNotNull(chenilePolymorph);
         assertEquals("queryPolymorph", chenilePolymorph.value());
     }

@@ -3,6 +3,8 @@ package org.chenile.configuration.controller;
 import java.util.Map;
 
 import org.chenile.base.response.GenericResponse;
+import org.chenile.core.annotation.ChenileOperation;
+import org.chenile.core.polymorph.ChenilePolymorph;
 import org.chenile.http.annotation.ChenileController;
 import org.chenile.http.handler.ControllerSupport;
 import org.chenile.query.model.SearchRequest;
@@ -26,6 +28,8 @@ import jakarta.servlet.http.HttpServletRequest;
 public class QueryController extends ControllerSupport{
 	@PostMapping("/q/{queryName}")
 	// @InterceptedBy("securityInterceptor")
+	@ChenileOperation(contractName = "querySearch", description = "Execute a named Chenile query")
+	@ChenilePolymorph("queryPolymorph")
 	 public ResponseEntity<GenericResponse<SearchResponse>> search(
 			 HttpServletRequest request, 
 			 @PathVariable String queryName,

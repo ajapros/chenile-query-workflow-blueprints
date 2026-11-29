@@ -1,4 +1,4 @@
-package org.chenile.query.service.impl;
+package org.chenile.query.service.polymorph.impl;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -6,10 +6,11 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.chenile.core.model.ChenileServiceDefinition;
 import org.chenile.core.model.OperationDefinition;
 import org.chenile.core.model.ParamDefinition;
-import org.chenile.mcp.model.ChenilePolymorphProvider;
-import org.chenile.mcp.model.ChenilePolymorphVariant;
+import org.chenile.core.polymorph.ChenilePolymorphProvider;
+import org.chenile.core.polymorph.ChenilePolymorphVariant;
 import org.chenile.query.model.ColumnMetadata;
 import org.chenile.query.model.QueryMetadata;
+import org.chenile.query.service.impl.QueryDefinitions;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -18,8 +19,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * MCP polymorph provider for Chenile Query entry points.
- * Exposes one MCP tool variant per discovered query definition.
+ * Polymorph provider for Chenile Query entry points.
+ * Exposes one contract variant per discovered query definition.
  */
 public class QueryPolymorph implements ChenilePolymorphProvider {
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
@@ -37,7 +38,7 @@ public class QueryPolymorph implements ChenilePolymorphProvider {
         List<ChenilePolymorphVariant> variants = new ArrayList<>();
         for (QueryMetadata queryMetadata : queryDefinitions.getAllDiscoveredQueryDefinitions()) {
             variants.add(new ChenilePolymorphVariant(
-                    sanitizeVariantSuffix(queryMetadata.getName()),
+                    variantName(operationDefinition, sanitizeVariantSuffix(queryMetadata.getName())),
                     description(queryMetadata),
                     Map.of(),
                     Map.of(searchRequestParam, buildSearchRequestSchema(queryMetadata)),

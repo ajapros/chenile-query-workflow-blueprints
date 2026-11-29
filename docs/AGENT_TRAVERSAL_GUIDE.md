@@ -144,14 +144,16 @@ query-mcp
 Purpose:
 
 - Optional MCP support for Chenile Query.
-- Owns MCP controller, query polymorph provider, and `queryPolymorph` bean.
+- Owns the MCP controller. The query polymorph provider lives in `chenile-query-service` and its `queryPolymorph`
+  bean in `chenile-query-controller` (`QueryControllerConfiguration`), since the polymorphic contract is
+  transport-neutral.
 
 Important files:
 
 ```text
 query-mcp/src/main/java/org/chenile/configuration/query/mcp/QueryMCPController.java
-query-mcp/src/main/java/org/chenile/configuration/query/mcp/QueryMcpConfiguration.java
-query-mcp/src/main/java/org/chenile/query/service/impl/QueryPolymorph.java
+chenile-query-service/src/main/java/org/chenile/query/service/polymorph/impl/QueryPolymorph.java
+chenile-query-controller/src/main/java/org/chenile/configuration/QueryControllerConfiguration.java
 ```
 
 Behavior:
@@ -163,8 +165,7 @@ Tests:
 
 ```text
 query-mcp/src/test/java/org/chenile/configuration/query/mcp/QueryMCPControllerTest.java
-query-mcp/src/test/java/org/chenile/configuration/query/mcp/QueryMcpConfigurationTest.java
-query-mcp/src/test/java/org/chenile/query/service/impl/QueryPolymorphTest.java
+chenile-query-service/src/test/java/org/chenile/query/service/polymorph/impl/QueryPolymorphTest.java
 ```
 
 ### Workflow Service

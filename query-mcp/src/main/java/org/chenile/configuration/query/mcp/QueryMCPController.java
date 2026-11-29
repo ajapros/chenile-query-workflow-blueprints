@@ -2,10 +2,11 @@ package org.chenile.configuration.query.mcp;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.chenile.base.response.GenericResponse;
+import org.chenile.core.annotation.ChenileOperation;
+import org.chenile.core.polymorph.ChenilePolymorph;
 import org.chenile.http.annotation.ChenileController;
 import org.chenile.http.handler.ControllerSupport;
 import org.chenile.mcp.model.ChenileMCP;
-import org.chenile.mcp.model.ChenilePolymorph;
 import org.chenile.query.model.SearchRequest;
 import org.chenile.query.model.SearchResponse;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -28,7 +29,8 @@ import java.util.Map;
 public class QueryMCPController extends ControllerSupport {
 
     @PostMapping("/mcp/q/{queryName}")
-    @ChenileMCP(name = "querySearch", description = "Execute a named Chenile query")
+    @ChenileMCP
+    @ChenileOperation(contractName = "querySearch", description = "Execute a named Chenile query")
     @ChenilePolymorph("queryPolymorph")
     public ResponseEntity<GenericResponse<SearchResponse>> search(
             HttpServletRequest request,

@@ -2,9 +2,10 @@ package org.chenile.workflow.service.stmcmds;
 
 import org.chenile.core.model.ChenileServiceDefinition;
 import org.chenile.core.model.OperationDefinition;
-import org.chenile.mcp.model.ChenilePolymorphProvider;
-import org.chenile.mcp.model.ChenilePolymorphVariant;
+import org.chenile.core.polymorph.ChenilePolymorphProvider;
+import org.chenile.core.polymorph.ChenilePolymorphVariant;
 
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +31,9 @@ public class ProcessIdPolymorph implements ChenilePolymorphProvider {
 		String thirdParamName = operationDefinition.getParams().get(2).getName();
 		List<ChenilePolymorphVariant> variants = new ArrayList<>();
 		stmBodyTypeSelector.getConfigs().forEach((event, eventData) -> variants.add(new ChenilePolymorphVariant(
-				prefix + "_" + event,
+				variantName(operationDefinition, prefix + "_" + event),
 				eventData.description(),
-				Map.of(thirdParamName, eventData.typeReference()),
+				Map.<String, Type>of(thirdParamName, eventData.typeReference().getType()),
 				Map.of(),
 				Map.of(thirdParamName, eventData.description()),
 				Map.of(secondParamName, event))));

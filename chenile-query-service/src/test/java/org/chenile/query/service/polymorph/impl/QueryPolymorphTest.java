@@ -1,10 +1,11 @@
-package org.chenile.query.service.impl;
+package org.chenile.query.service.polymorph.impl;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.chenile.core.model.OperationDefinition;
 import org.chenile.core.model.ParamDefinition;
 import org.chenile.query.model.QueryMetadata;
+import org.chenile.query.service.impl.QueryDefinitions;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
@@ -51,6 +52,16 @@ public class QueryPolymorphTest {
         Assertions.assertFalse(reporteeFilters.has("authId"));
     }
 
+    @Test
+    public void queryPolymorphNamesVariantsAfterTheOperationContractName() throws Exception {
+        QueryPolymorph queryPolymorph = new QueryPolymorph(queryDefinitions());
+
+        List<String> names = queryPolymorph.getVariants(null, operationDefinition()).stream()
+                .map(variant -> variant.name()).toList();
+
+        Assertions.assertEquals(List.of("querySearch_students", "querySearch_AuthUser_reportees"), names);
+    }
+
     private QueryDefinitions queryDefinitions() throws IOException {
         return new QueryDefinitions(new ClassPathResource[]{
                 new ClassPathResource("org/chenile/samples/query/service/mapper/student.json")
@@ -68,6 +79,7 @@ public class QueryPolymorphTest {
         searchRequestParam.setParamClass(Object.class);
 
         operationDefinition.setParams(List.of(queryNameParam, searchRequestParam));
+        operationDefinition.setContractName("querySearch");
         return operationDefinition;
     }
 
