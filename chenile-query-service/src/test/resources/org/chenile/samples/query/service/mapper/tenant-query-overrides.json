@@ -3,7 +3,7 @@
     "id": "Student.getAll",
     "name": "tenant-overridden",
     "description": "Base query definition",
-    "columnMetadata": {},
+    "columnMetadata": {"name": {"name": "name", "sortable": true}},
     "acls": ["BASE_QUERY_READ"],
     "paginated": true,
     "sortable": true
@@ -13,7 +13,7 @@
     "id": "tenant1.Student.getAll",
     "name": "tenant-overridden",
     "description": "Tenant 1 query definition",
-    "columnMetadata": {},
+    "columnMetadata": {"name": {"name": "name", "sortable": true}},
     "acls": ["TENANT1_QUERY_READ"],
     "paginated": true,
     "sortable": true

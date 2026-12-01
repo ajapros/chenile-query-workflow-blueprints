@@ -1,5 +1,6 @@
 package org.chenile.query.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -10,6 +11,8 @@ public class SearchRequest<FilterType> {
 	int pageNum = 1;
 	List<SortCriterion> sortCriteria = Collections.emptyList();
 	FilterType filters;
+	/** Set on the server (for example by queryUserFilterInterceptor); never read from a client's JSON. */
+	@JsonProperty(access = JsonProperty.Access.READ_ONLY)
 	Map<String,Object> systemFilters;	
 	String queryName;
 	String cannedReportName;

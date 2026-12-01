@@ -1,6 +1,7 @@
 package org.chenile.query.service;
 
 import org.apache.commons.lang.StringUtils;
+import org.chenile.base.exception.BadRequestException;
 import org.chenile.base.exception.NotFoundException;
 import org.chenile.core.context.ContextContainer;
 import org.chenile.query.model.*;
@@ -54,6 +55,7 @@ public abstract class AbstractSearchServiceImpl implements SearchService<Map<Str
 		}
 
 
+		validateSortCriteria(searchRequest.getSortCriteria(), queryMetadata);
 		// construct enhanced search request
 		EnhancedSearchRequest esr = new EnhancedSearchRequest(searchRequest);
 
@@ -63,6 +65,25 @@ public abstract class AbstractSearchServiceImpl implements SearchService<Map<Str
 		SearchResponse searchResponse = makeSearchResponse(queryMetadata, esr);
 		searchResponse = doSearch(esr, searchResponse, queryMetadata);
 		return searchResponse;
+	}
+
+	/**
+	 * Sort names are written into the SQL as identifiers (the ${orderby} fragment), so a client may sort
+	 * only on columns that the query's definition marks sortable. Positional sorting is numeric and needs
+	 * no check. Sort criteria on a query that is not sortable are ignored, as before.
+	 */
+	private void validateSortCriteria(List<SortCriterion> sortCriteria, QueryMetadata queryMetadata) {
+		if (!queryMetadata.isSortable() || sortCriteria == null) return;
+		Map<String, ColumnMetadata> columns = queryMetadata.getColumnMetadata();
+		for (SortCriterion criterion : sortCriteria) {
+			String name = criterion.getName();
+			if (StringUtils.isEmpty(name)) continue;
+			ColumnMetadata column = columns == null ? null : columns.get(name);
+			if (column == null || !column.isSortable()) {
+				throw new BadRequestException(ErrorCodes.INVALID_SORT_COLUMN.getSubError(),
+						new Object[] { name, queryMetadata.getName() });
+			}
+		}
 	}
 
 	protected QueryMetadata retrieveQueryMetadata(String queryName) {
@@ -79,7 +100,11 @@ public abstract class AbstractSearchServiceImpl implements SearchService<Map<Str
 		searchInput.enhancedFilters = new HashMap<String, Object>();
 		Map<String, ColumnMetadata> cmdmap = queryMetadata.getColumnMetadata();
 		Map<String, Object> systemFilters = searchInput.originalSearchRequest.getSystemFilters();
+		// keys whose values the server sets (system filters, to-do states); a client's custom variables
+		// may not replace them
+		Set<String> serverKeys = new HashSet<>();
 		if (systemFilters != null) {
+			serverKeys.addAll(systemFilters.keySet());
 			for (String name : systemFilters.keySet()) {
 				ColumnMetadata cmd = cmdmap.get(name);
 				Object value = systemFilters.get(name);
@@ -102,6 +127,7 @@ public abstract class AbstractSearchServiceImpl implements SearchService<Map<Str
 			}else {
 				Collection<String> states = getAllowedStatesForCurrentUser(queryMetadata.getWorkflowName());
 				constructContainsQuery(searchInput.enhancedFilters, queryMetadata.getStateColumn(), states);
+				serverKeys.add(queryMetadata.getStateColumn());
 				List<SortCriterion> sortCriteria = new ArrayList<>();
 				if (queryMetadata.getLateColumn() != null){
 					SortCriterion sc  = new SortCriterion();
@@ -130,6 +156,10 @@ public abstract class AbstractSearchServiceImpl implements SearchService<Map<Str
 				logger.warn("Warning: Filter name " + name + " is not filterable but has been passed as a filter!");
 				continue;
 			}
+			if (systemFilters != null && systemFilters.containsKey(name)) {
+				logger.warn("Ignoring filter " + name + ": its value is set by the server as a system filter");
+				continue;
+			}
 			Object value = filters.get(name);
 			if (null != value && !value.toString().isEmpty()) {
 				if (cmd.isLikeQuery()) {
@@ -149,7 +179,13 @@ public abstract class AbstractSearchServiceImpl implements SearchService<Map<Str
 
 		Map<String, Object> customVariables = searchInput.originalSearchRequest.getCustomVariables();
 		if (customVariables != null) {
-			searchInput.enhancedFilters.putAll(customVariables);
+			for (Entry<String, Object> entry : customVariables.entrySet()) {
+				if (serverKeys.contains(entry.getKey())) {
+					logger.warn("Ignoring custom variable " + entry.getKey() + ": its value is set by the server");
+					continue;
+				}
+				searchInput.enhancedFilters.put(entry.getKey(), entry.getValue());
+			}
 		}
 
 		logger.debug("Filters = " + searchInput.enhancedFilters);

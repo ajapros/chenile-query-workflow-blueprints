@@ -346,3 +346,19 @@ When I POST a REST request to URL "/q/unknown-query" with payload
 Then the http status code is 404
 And the top level code is 404
 And success is false
+
+Scenario: Sorting on a column that the query does not mark sortable is rejected
+When I POST a REST request to URL "/q/students" with payload
+"""
+{
+	"filters" :{
+		"name": "ja"
+	},
+	"sortCriteria" :[
+		{"name":"phone","ascendingOrder": true}
+	]
+}
+"""
+Then the http status code is 400
+And the top level code is 400
+And success is false

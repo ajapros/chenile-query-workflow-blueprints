@@ -16,6 +16,7 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,14 +25,17 @@ import org.chenile.configuration.query.service.QueryPaginationProperties;
 import org.chenile.configuration.query.service.QueryDatasourcesProperties;
 import org.chenile.configuration.query.service.QueryTenantResolver;
 import org.chenile.core.context.ContextContainer;
+import org.chenile.query.model.ColumnMetadata;
 import org.chenile.query.model.QueryMetadata;
 import org.chenile.query.model.SearchRequest;
 import org.chenile.query.model.SearchResponse;
+import org.chenile.query.model.SortCriterion;
 import org.chenile.query.service.QueryStore;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.core.io.ClassPathResource;
+import tools.jackson.databind.json.JsonMapper;
 
 class NamedQueryServiceSpringMybatisImplTest {
 
@@ -370,6 +374,84 @@ class NamedQueryServiceSpringMybatisImplTest {
 		NamedQueryServiceSpringMybatisImpl service = service(queryStore, sessionTemplate, true);
 
 		assertThrows(BadRequestException.class, () -> service.search(searchRequest(1, 2)));
+	}
+
+	@Test
+	void sortOnAColumnThatIsNotSortableIsRejectedBeforeAnySqlRuns() {
+		QueryStore queryStore = mock(QueryStore.class);
+		when(queryStore.retrieve("students")).thenReturn(sortableQueryMetadata());
+		SqlSessionTemplate sessionTemplate = mock(SqlSessionTemplate.class);
+		NamedQueryServiceSpringMybatisImpl service = service(queryStore, sessionTemplate, true);
+
+		for (String name : List.of("name", "unknown", "branch; drop table student")) {
+			SearchRequest<Map<String, Object>> request = searchRequest(1, 10);
+			request.setSortCriteria(List.of(sort(name)));
+			BadRequestException exception = assertThrows(BadRequestException.class, () -> service.search(request));
+			assertEquals("Q724", exception.getSubErrorNum());
+		}
+		verify(sessionTemplate, never()).selectList(eq("Student.getAll"), anyMap());
+	}
+
+	@Test
+	void sortOnASortableColumnBuildsTheOrderBy() {
+		QueryStore queryStore = mock(QueryStore.class);
+		when(queryStore.retrieve("students")).thenReturn(sortableQueryMetadata());
+		SqlSessionTemplate sessionTemplate = mock(SqlSessionTemplate.class);
+		when(sessionTemplate.selectList(eq("Student.getAll"), anyMap())).thenReturn(rows(1));
+		NamedQueryServiceSpringMybatisImpl service = service(queryStore, sessionTemplate, false);
+
+		SearchRequest<Map<String, Object>> request = searchRequest(1, 10);
+		request.setSortCriteria(List.of(sort("branch")));
+		service.search(request);
+
+		assertEquals("order by branch DESC ", capturedFilters(sessionTemplate).get("orderby"));
+	}
+
+	@Test
+	void customVariablesAndFiltersCannotReplaceSystemFilters() {
+		QueryMetadata queryMetadata = queryMetadata(false);
+		ColumnMetadata authIdsColumn = new ColumnMetadata();
+		authIdsColumn.setFilterable(true);
+		queryMetadata.setColumnMetadata(Map.of("authIds", authIdsColumn));
+		QueryStore queryStore = mock(QueryStore.class);
+		when(queryStore.retrieve("students")).thenReturn(queryMetadata);
+		SqlSessionTemplate sessionTemplate = mock(SqlSessionTemplate.class);
+		when(sessionTemplate.selectList(eq("Student.getAll"), anyMap())).thenReturn(rows(1));
+		NamedQueryServiceSpringMybatisImpl service = service(queryStore, sessionTemplate, false);
+
+		SearchRequest<Map<String, Object>> request = searchRequest(1, 10);
+		request.setSystemFilters(new HashMap<>(Map.of("authIds", List.of("u-17"))));
+		request.setFilters(Map.of("authIds", "someone-else"));
+		request.setCustomVariables(Map.of("authIds", List.of("everyone"), "minimumId", 5));
+		service.search(request);
+
+		Map<String, Object> filters = capturedFilters(sessionTemplate);
+		assertEquals(List.of("u-17"), filters.get("authIds"));
+		assertEquals(5, filters.get("minimumId"));
+	}
+
+	@Test
+	void systemFiltersAreNotReadFromAClientsJson() {
+		SearchRequest<?> request = JsonMapper.builder().build().readValue(
+				"{\"filters\":{},\"systemFilters\":{\"authIds\":[\"everyone\"]}}", SearchRequest.class);
+		assertNull(request.getSystemFilters());
+	}
+
+	private QueryMetadata sortableQueryMetadata() {
+		QueryMetadata queryMetadata = queryMetadata(false);
+		queryMetadata.setSortable(true);
+		ColumnMetadata name = new ColumnMetadata();
+		ColumnMetadata branch = new ColumnMetadata();
+		branch.setSortable(true);
+		queryMetadata.setColumnMetadata(Map.of("name", name, "branch", branch));
+		return queryMetadata;
+	}
+
+	private SortCriterion sort(String name) {
+		SortCriterion criterion = new SortCriterion();
+		criterion.setName(name);
+		criterion.setAscendingOrder(false);
+		return criterion;
 	}
 
 	private NamedQueryServiceSpringMybatisImpl service(QueryStore queryStore, SqlSessionTemplate sessionTemplate,

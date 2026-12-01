@@ -14,7 +14,8 @@
 				"name": "name",
 				"columnType" : "Text",
 				"likeQuery": true,
-				"filterable": true
+				"filterable": true,
+				"sortable": true
 			},
 			"branch": {
 				"name": "branch",

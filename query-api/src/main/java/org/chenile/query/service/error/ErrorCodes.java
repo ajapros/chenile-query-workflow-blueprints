@@ -5,7 +5,8 @@ public enum ErrorCodes {
 	QUERY_ID_NOT_FOUND("Q700"),
 	CANNOT_EXECUTE_QUERY("Q721"),
 	CANNOT_EXECUTE_COUNT_QUERY("Q722"),
-	MISSING_TENANT("Q723");
+	MISSING_TENANT("Q723"),
+	INVALID_SORT_COLUMN("Q724");
 	private final String subError;
 	private ErrorCodes(String subError) {
 		this.subError = subError;
