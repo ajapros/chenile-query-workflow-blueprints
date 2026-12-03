@@ -32,4 +32,35 @@
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
+    <profiles>
+        <profile>
+            <id>publish-dependency-only-documentation</id>
+            <activation><property><name>performRelease</name><value>true</value></property></activation>
+            <build>
+                <plugins>
+                    <!-- There are no Java APIs in this compatibility module. -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <configuration><skip>true</skip></configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-jar-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>dependency-only-javadoc</id>
+                                <phase>package</phase>
+                                <goals><goal>jar</goal></goals>
+                                <configuration>
+                                    <classifier>javadoc</classifier>
+                                    <classesDirectory>${project.basedir}/src/main/javadoc</classesDirectory>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
